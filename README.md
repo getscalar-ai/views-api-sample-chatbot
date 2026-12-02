@@ -16,6 +16,19 @@ browser ── GET  /api/questions ────────▶ server.mjs: the q
 
 Your Scalar key stays on the server. The browser only talks to the sample's own server.
 
+## What to copy
+
+The whole integration is two files. Both have no dependencies, so you can copy them into your project as they are:
+
+| File | Where it runs | What it does |
+|---|---|---|
+| [`scalar-views.mjs`](scalar-views.mjs) | Your server | `createView()` draws a view of an answer; `getFreshLink()` gets a new link to one. Typed results, never throws |
+| [`public/scalar-embed.js`](public/scalar-embed.js) | Your chat page | `shouldDrawView()` says whether an answer is worth a view; `embedView()` shows it in an iframe that grows to fit |
+
+Everything else is the sample chat around them. In the code, each line that involves the Views API is marked
+`[Views API]`, so `grep -rn "\[Views API\]" .` lists them all. Code in [`lib/`](lib/) and [`public/demo/`](public/demo/)
+isn't part of the integration.
+
 ## Try it locally
 
 ### What you need
@@ -109,20 +122,38 @@ answer comes from `answers/`, revealed the way a chatbot streams it ([`public/ap
 
 ### 2. Your server asks for a view
 
-Once the answer is complete, your server calls the Views API with your key ([`server.mjs`](server.mjs)):
+Once the answer is complete, your server calls the Views API with your key, through
+[`scalar-views.mjs`](scalar-views.mjs) (as [`server.mjs`](server.mjs) does):
 
 ```js
-const res = await fetch("https://ask.getscalar.ai/api/v1/views", {
-  method: "POST",
-  headers: { Authorization: `Bearer ${process.env.SCALAR_KEY}`, "Content-Type": "application/json" },
-  body: JSON.stringify({
-    question,      // the user's question, word for word: it makes a better view
-    text: answer,  // the chatbot's complete answer, in markdown, up to 15,000 characters
-    // brand,      // only for keys with several brands: another of yours than the default
-  }),
-  signal: AbortSignal.timeout(90_000), // a view takes about 10 s; allow at least 60 for the slow ones
+import { createViewsClient } from "./scalar-views.mjs";
+
+const scalar = createViewsClient({ key: process.env.SCALAR_KEY });
+
+const result = await scalar.createView({
+  question,      // the user's question, word for word: it makes a better view
+  text: answer,  // the chatbot's complete answer, in markdown, up to 15,000 characters
+  // brand,      // only for keys with several brands: one of yours other than the default
 });
+
+if (result.ok) {
+  // store result.view.shareId with the message, and send result.view.embedUrl to your chat
+} else {
+  // no view this time: result.status, result.outcome and result.error say why (see "Responses")
+}
 ```
+
+Underneath, that's one HTTP call, which you can also make yourself in any language:
+
+```
+POST https://ask.getscalar.ai/api/v1/views
+Authorization: Bearer <your key>
+Content-Type: application/json
+
+{ "question": "…", "text": "…" }
+```
+
+A view takes about 10 seconds. The client waits up to 90 seconds; allow at least 60 for the slow ones.
 
 A view comes back as:
 
@@ -141,11 +172,19 @@ browsers.
 
 ### 3. Your chat shows the view
 
-Put the `embedUrl` in an iframe under the answer:
+Put the view in an iframe under the answer, with [`public/scalar-embed.js`](public/scalar-embed.js) (as
+[`public/app.js`](public/app.js) does):
 
-```html
-<iframe src="EMBED_URL" title="Interactive view" style="display:block; width:100%; height:400px; border:0"></iframe>
+```js
+import { shouldDrawView, embedView } from "./scalar-embed.js";
+
+if (shouldDrawView(answer)) {
+  const result = await askYourServerForAView(/* … */);
+  if (result.ok) embedView(slotUnderTheAnswer, result.view);
+}
 ```
+
+`shouldDrawView` skips short replies with no number, table or list, which saves time and your key's per-minute limit.
 
 The framed view leaves out the user's question (your chat already shows it). It tells the page around it how tall it
 is, when it first draws and whenever its height changes:
@@ -154,8 +193,8 @@ is, when it first draws and whenever its height changes:
 { source: "scalar-view", type: "height", id: "<shareId>", height: 947 }   // CSS pixels
 ```
 
-Set the iframe's height from it, so the view never scrolls inside your chat. Accept the message only from the frame
-you created, and only from the origin of its link ([`public/app.js`](public/app.js)):
+`embedView` sets the iframe's height from it, so the view never scrolls inside your chat. It accepts the message only
+from the frame it made, from the origin of its link, about the view it shows. Without the helper, the core of it is:
 
 ```js
 window.addEventListener("message", (e) => {
@@ -220,12 +259,18 @@ text, so a failed call never loses anything. The sample shows the error under th
 
 | File | What it is |
 |---|---|
-| [`server.mjs`](server.mjs) | The server: the questions, and the two Views API calls, with your key. No framework, no dependencies |
+| **The integration: copy these** | |
+| [`scalar-views.mjs`](scalar-views.mjs) | The Views API client for your server: `createView()` and `getFreshLink()`, with the types of what comes back |
+| [`public/scalar-embed.js`](public/scalar-embed.js) | For your chat page: `shouldDrawView()`, and `embedView()` for the iframe and its height |
+| **The sample around them** | |
+| [`server.mjs`](server.mjs) | The sample's server: its routes, including the two that call the Views API with your key |
+| [`public/app.js`](public/app.js) | The page, in four steps: the answer as text, drawing the view, showing it, and fresh links |
 | [`answers/`](answers/) | The questions and their answers, one markdown file each. Add your own |
-| [`public/app.js`](public/app.js) | The page: the answer as text, when to ask for a view, the iframe and its height, fresh links, the API log |
+| [`check.mjs`](check.mjs) | `npm run check`: your key against every response, from the terminal, through `scalar-views.mjs` |
+| [`lib/`](lib/) | Server plumbing: serving files, JSON, reading `answers/` |
+| [`public/demo/`](public/demo/) | Page plumbing: the API log, the question menu, a small markdown renderer, icons |
 | [`public/index.html`](public/index.html), [`public/style.css`](public/style.css) | The chat layout, in Scalar's branding |
 | [`public/fonts/`](public/fonts/) | Open Sans, served with the page (SIL Open Font License, in the same folder) |
-| [`check.mjs`](check.mjs) | `npm run check`: your key against every response, from the terminal |
 
 The companies, plans and figures in the answers are made up.
 
