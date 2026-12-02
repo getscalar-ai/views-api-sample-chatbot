@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sample chat · Scalar Views API</title>
+  <meta name="theme-color" content="#080c20">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-icon.png">
+  <link rel="preload" href="/fonts/open-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app">
+    <main class="chat">
+      <header class="bar">
+        <div class="brand">
+          <span class="mark" aria-hidden="true"><svg class="glyph" viewBox="180 180 640 640"><polygon points="193,637.5 305,576.5 500,683 695,576.5 807,637.5 500,806"/><polygon points="193,500 305,439 500,545.5 695,439 807,500 500,668"/><polygon points="500,194 807,362 500,530 193,362"/></svg></span>
+          <div class="title">
+            <strong>Scalar <span>Views API sample</span></strong>
+            <span class="origin"><span class="dot" aria-hidden="true"></span><span id="origin">ask.getscalar.ai</span></span>
+          </div>
+        </div>
+        <div class="controls">
+          <label class="switch" title="Off: only answers with a number, a table, a list, or over 300 characters get a view">
+            <input type="checkbox" id="always" role="switch">
+            <span class="track" aria-hidden="true"></span>
+            View for every answer
+          </label>
+          <button type="button" class="btn" id="clear">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New chat
+          </button>
+          <a class="btn quiet" href="https://github.com/getscalar-ai/views-api-sample-chatbot#readme" target="_blank" rel="noopener">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>README
+          </a>
+          <button type="button" class="btn log-toggle" id="log-toggle" aria-controls="log-panel" aria-expanded="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Log<span class="count" id="log-count" hidden></span>
+          </button>
+        </div>
+      </header>
+
+      <section class="thread" id="thread" aria-live="polite">
+        <div class="empty" id="empty">
+          <h1>Ask a question</h1>
+          <p>Each answer appears as text, then the Views API turns it into an interactive view, right under it.</p>
+          <div class="question-list" id="starters" role="list" aria-label="Questions"></div>
+          <h2>How it works</h2>
+          <ol class="flow">
+            <li><strong>The answer appears as text</strong> straight away, as your chatbot's does.</li>
+            <li><strong>Your server asks for a view</strong> with the question and the answer: <code>POST /api/v1/views</code>.</li>
+            <li><strong>The view appears under the answer</strong> in an iframe, as tall as the view says it is.</li>
+          </ol>
+          <p class="hint">The answers are written in advance, in <code>answers/</code>. Add your own chatbot's answers there to see views of your content.</p>
+        </div>
+      </section>
+
+      <div class="dock">
+        <div class="composer" id="composer">
+          <div class="menu" id="menu" role="menu" aria-label="Questions" hidden>
+            <div class="menu-head">Questions <span>answers/</span></div>
+            <div class="question-list" id="menu-list"></div>
+          </div>
+          <button type="button" class="ask" id="ask" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
+            <span class="ask-text" id="ask-text">Ask a question…</span>
+            <kbd>/</kbd>
+            <span class="send" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <aside class="log" id="log-panel" aria-label="API log">
+      <header class="bar">
+        <strong>API log <span class="count" id="log-total">0</span></strong>
+        <div class="controls">
+          <button type="button" class="btn quiet" id="clear-log">Clear</button>
+          <button type="button" class="btn quiet log-close" id="log-close" aria-label="Close the log">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      </header>
+      <p class="log-empty" id="log-empty">Calls to the Views API show here, with what came back.</p>
+      <ol id="log"></ol>
+    </aside>
+    <div class="scrim" id="scrim" hidden></div>
+  </div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

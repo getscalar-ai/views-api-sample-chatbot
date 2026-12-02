@@ -1,0 +1,15 @@
+{
+  "name": "scalar-views-sample-chatbot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A sample chat that turns its answers into Scalar interactive views, embedded in the chat",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node check.mjs"
+  },
+  "engines": {
+    "node": ">=20.12"
+  }
+}
