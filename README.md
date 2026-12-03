@@ -204,6 +204,11 @@ window.addEventListener("message", (e) => {
 });
 ```
 
+Don't skip this step and keep a fixed height instead: a view's height depends on its answer and on the width you give
+it, so no fixed height fits. A frame taller than the view leaves empty space under it, and a shorter one scrolls
+inside your page, a second scrollbar. Keep your own height only until the first message, and don't cap it with a
+`max-height`.
+
 Only the sites listed on your key can show its views in an iframe. On any other site, the browser refuses to show the
 view, and the frame shows an error instead. If no height message arrives within 20 seconds, the sample says so in the
 chat and in the API log. That almost always means the page's site isn't on your key's list.
