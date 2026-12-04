@@ -29,11 +29,12 @@ const alwaysDraw = $("#always");
  *   { role: "user", content }
  *   { role: "assistant", content, questionId, question, view? }
  *
- * An answer's view is in one of four states:
+ * An answer's view is in one of five states:
  *
  *   { state: "drawing" }                         asked for, and not back yet
  *   { state: "ready", shareId, brand }           drawn. Only the shareId is kept, never a link: signed links expire
  *   { state: "failed", status, outcome, error }  no view: the answer stays as text
+ *   { state: "text" }                            no view: the API found nothing in the answer to draw
  *   { state: "skipped" }                         not asked for: shouldDrawView() said the answer didn't need one
  */
 const STORAGE_KEY = "sample-chat:conversation:v2";
@@ -129,9 +130,12 @@ async function drawView(i) {
   const result = await server.createView(turn.questionId);
   progress.stop();
 
-  if (result.ok) {
+  if (result.ok && result.view) {
     setView(i, { state: "ready", shareId: result.view.shareId, brand: result.view.brand });
     showView(i, result.view); // the link that just came back is fresh, so it's shown as it is
+  } else if (result.ok) {
+    setView(i, { state: "text" }); // outcome "text": nothing to draw, so no view and no link
+    renderView(i);
   } else {
     const retry = result.retryAfter ? ` Try again in ${result.retryAfter} s.` : "";
     setView(i, { state: "failed", status: result.status, outcome: result.outcome, error: `${result.error}${retry}` });
@@ -167,6 +171,8 @@ function renderView(i) {
       return showSkipped(i);
     case "failed":
       return showFailed(i);
+    case "text":
+      return showNothingToDraw(i);
     case "ready":
       return showStoredView(i);
   }
@@ -208,6 +214,10 @@ function showView(i, link) {
 function showSkipped(i) {
   viewSlot(i, "").append(note("quiet", "info", "No view: a short answer, with no number, table or list.",
     button("Draw one anyway", () => drawView(i))));
+}
+
+function showNothingToDraw(i) {
+  viewSlot(i, "").append(note("quiet", "info", "No view: the answer has nothing to draw, so it stays as text."));
 }
 
 function showFailed(i) {

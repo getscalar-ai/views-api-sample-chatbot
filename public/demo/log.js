@@ -66,7 +66,7 @@ export function log({ pill, method, path, text, ms, note, body }) {
 export function logCall(path, result) {
   const tone = result.status === 200 ? "ok" : result.status === 429 ? "warn" : "bad";
   // What the API sent back: the view or the link, or why there was none.
-  const body = result.ok ? (result.view ?? result.link) : { outcome: result.outcome, error: result.error };
+  const body = result.ok ? (result.view ?? result.link ?? { outcome: "text", brand: result.brand }) : { outcome: result.outcome, error: result.error };
   log({ pill: [String(result.status || "—"), tone], method: "POST", path, ms: result.ms, body });
 }
 

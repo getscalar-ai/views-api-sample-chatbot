@@ -136,8 +136,10 @@ const result = await scalar.createView({
   // brand,      // only for keys with several brands: one of yours other than the default
 });
 
-if (result.ok) {
+if (result.ok && result.view) {
   // store result.view.shareId with the message, and send result.view.embedUrl to your chat
+} else if (result.ok) {
+  // nothing to draw (small talk, a follow-up with no figures or structure): keep the answer as text
 } else {
   // no view this time: result.status, result.outcome and result.error say why (see "Responses")
 }
@@ -250,12 +252,16 @@ your organization can get a link to any of its views. For anyone else's view, th
 | Status | `outcome` | Meaning | What to do |
 |---|---|---|---|
 | 200 | `view` | The view was drawn | Show it |
+| 200 | `text` | The answer has nothing to draw: no view, no `shareId`, no link | Keep the answer as text, with no view |
 | 400 | `refused` | The body isn't valid, the text is empty, or the key doesn't have that `brand` | Fix the call: `error` says what's wrong |
 | 401 | `refused` | No key, or a wrong or disabled one | Check the `Authorization` header |
 | 413 | `refused` | The text is over 15,000 characters | Show the answer as text |
 | 429 | `limited` | Over your key's views per minute | Retry after `Retry-After` seconds, or show text |
 | 502 | `failed` | The view couldn't be drawn this time | Show the answer as text |
 | 503 | `capped` | Views are unavailable for now | Show the answer as text |
+
+A `text` response is `{ "outcome": "text", "brand": "..." }`, so check `outcome` before you read the links: a 200
+alone does not mean there is a view. `scalar-views.mjs` gives it as `result.ok` with `result.view` null.
 
 Every response other than 200 is `{ "outcome": "...", "error": "<a sentence>" }`. Your user always has the answer as
 text, so a failed call never loses anything. The sample shows the error under the answer, with **Try again**.

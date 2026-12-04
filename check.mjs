@@ -119,6 +119,7 @@ async function checkAView() {
   console.log("\nA view, in your key's default brand (about 10 s)");
   const r = await scalar.createView({ question: QUESTION, text: ANSWER });
   if (!r.ok) return fail(`drawn: expected 200, got ${r.status} in ${seconds(r.ms)} s`, show(r));
+  if (!r.view) return fail(`drawn: expected a view, got outcome "text" (nothing to draw) in ${seconds(r.ms)} s`);
 
   const view = r.view;
   expect(view.outcome === "view" && /^[A-Za-z0-9_-]{12}$/.test(view.shareId), `drawn in ${seconds(r.ms)} s: view ${view.shareId}, in ${view.brand}`, JSON.stringify(view));

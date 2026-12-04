@@ -5,7 +5,7 @@
 //   // Once the answer is on screen as text:
 //   if (shouldDrawView(answer)) {
 //     const result = await askYourServerForAView(...);  // your server calls POST /api/v1/views (scalar-views.mjs)
-//     if (result.ok) embedView(slotUnderTheAnswer, result.view);
+//     if (result.ok && result.view) embedView(slotUnderTheAnswer, result.view);
 //   }
 //
 // The framed view leaves out the user's question, because your chat already shows it. It tells your page how tall it

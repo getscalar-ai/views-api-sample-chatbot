@@ -8,8 +8,10 @@
 //   const scalar = createViewsClient({ key: process.env.SCALAR_KEY });
 //
 //   const result = await scalar.createView({ question, text: answer });
-//   if (result.ok) {
+//   if (result.ok && result.view) {
 //     // Store result.view.shareId with the message, and send result.view.embedUrl to your chat to show in an iframe.
+//   } else if (result.ok) {
+//     // Nothing to draw (small talk, a follow-up with no figures or structure): no view, so keep the answer as text.
 //   } else {
 //     // No view this time. The user still has the answer as text, so nothing is lost. result.error says why.
 //   }
@@ -69,7 +71,11 @@ export const REQUEST_TIMEOUT_MS = 90_000;
  * @property {number | null} retryAfter  With 429: how many seconds to wait before trying again.
  */
 
-/** @typedef {{ ok: true, status: number, ms: number, view: View }} ViewResult */
+/**
+ * `view` is null when the answer has nothing to draw: the API answered 200 with `{ outcome: "text", brand }`, and no
+ * view was made. Show the answer as text, with no view under it.
+ * @typedef {{ ok: true, status: number, ms: number, view: View | null, brand: string }} ViewResult
+ */
 /** @typedef {{ ok: true, status: number, ms: number, link: Link }} LinkResult */
 
 /**
@@ -94,7 +100,8 @@ export function createViewsClient({ key, baseUrl = DEFAULT_BASE_URL }) {
   async function createView({ text, question, brand }) {
     const result = await post("/api/v1/views", { question, text, brand });
     if (!result.ok) return result;
-    return { ok: true, status: result.status, ms: result.ms, view: result.body };
+    const drawn = result.body.outcome === "view";
+    return { ok: true, status: result.status, ms: result.ms, view: drawn ? result.body : null, brand: result.body.brand };
   }
 
   /**
